@@ -1,0 +1,77 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Gaynde Gateway - Setup CLI
+ *
+ * Usage:
+ *   php bin/setup                    → Initialize database + create first merchant
+ *   php bin/setup add-merchant NAME  → Add a new merchant
+ */
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Gaynde\Config;
+use Gaynde\Auth\ApiAuth;
+use Gaynde\Transaction\TransactionStore;
+
+$envPath = __DIR__ . '/../.env';
+if (file_exists($envPath)) {
+    Config::load($envPath);
+}
+
+$store = new TransactionStore();
+
+$command = $argv[1] ?? 'init';
+
+match ($command) {
+    'init' => init($store),
+    'add-merchant' => addMerchant($store, $argv[2] ?? null),
+    default => print("Usage: php bin/setup [init|add-merchant NAME]\n"),
+};
+
+function init(TransactionStore $store): void
+{
+    echo "🦁 Gaynde Gateway - Setup\n";
+    echo "========================\n\n";
+
+    echo "Creating database schema...\n";
+    $store->migrate();
+    echo "✓ Database ready\n\n";
+
+    echo "Creating default merchant...\n";
+    $merchant = createMerchantRecord($store, 'Default Merchant');
+    printMerchantKeys($merchant);
+}
+
+function addMerchant(TransactionStore $store, ?string $name): void
+{
+    if (!$name) {
+        echo "Usage: php bin/setup add-merchant \"My Company\"\n";
+        return;
+    }
+
+    $merchant = createMerchantRecord($store, $name);
+    printMerchantKeys($merchant);
+}
+
+function createMerchantRecord(TransactionStore $store, string $name): array
+{
+    $id            = 'mch_' . bin2hex(random_bytes(8));
+    $apiKey        = ApiAuth::generateKey('gd_live');
+    $secretKey     = ApiAuth::generateKey('gd_secret');
+    $webhookSecret = ApiAuth::generateKey('gd_whsec');
+
+    return $store->createMerchant($id, $name, $apiKey, $secretKey, $webhookSecret);
+}
+
+function printMerchantKeys(array $m): void
+{
+    echo "\n┌─────────────────────────────────────────────────────────┐\n";
+    echo "│  SAVE THESE KEYS - THEY WON'T BE SHOWN AGAIN          │\n";
+    echo "├─────────────────────────────────────────────────────────┤\n";
+    echo "│  Merchant ID:     {$m['id']}\n";
+    echo "│  API Key:         {$m['api_key']}\n";
+    echo "│  Secret Key:      {$m['secret_key']}\n";
+    echo "│  Webhook Secret:  {$m['webhook_secret']}\n";
+    echo "└─────────────────────────────────────────────────────────┘\n\n";
+}

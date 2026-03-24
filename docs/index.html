@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaynde Gateway — Documentation API</title>
+    <meta name="description" content="Gateway de paiement open source pour l'Afrique de l'Ouest — Wave, Orange Money, Stripe">
+    <link rel="icon" type="image/png" href="assets/icon.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gb-orange: #fe5000;
+            --gb-orange-light: #fff3ed;
+            --gb-orange-dark: #c53d00;
+            --gb-black: #1a1a2e;
+        }
+        body { font-family: 'Inter', sans-serif; color: #2d2d3a; }
+        code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Navbar */
+        .navbar { border-bottom: 1px solid #e5e7eb; background: #fff; }
+        .navbar-brand img { height: 28px; }
+
+        /* Sidebar */
+        .sidebar { position: sticky; top: 72px; height: calc(100vh - 72px); overflow-y: auto; border-right: 1px solid #e5e7eb; padding: 24px 0; font-size: 13.5px; }
+        .sidebar .nav-link { color: #6b7280; padding: 5px 20px; border-radius: 0; transition: all .15s; }
+        .sidebar .nav-link:hover { color: var(--gb-orange); background: var(--gb-orange-light); }
+        .sidebar .nav-link.active { color: var(--gb-orange); font-weight: 600; border-left: 3px solid var(--gb-orange); background: var(--gb-orange-light); }
+        .sidebar .nav-section { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #9ca3af; padding: 16px 20px 4px; }
+
+        /* Hero */
+        .hero-section { background: linear-gradient(135deg, var(--gb-orange) 0%, #ff7a33 100%); color: #fff; padding: 64px 0; }
+        .hero-section h1 { font-size: 2.6rem; font-weight: 800; }
+        .hero-section p.lead { opacity: .92; font-size: 1.15rem; }
+
+        /* Content */
+        .doc-content { padding: 40px 0 80px; }
+        .doc-content h2 { font-size: 1.5rem; font-weight: 700; color: var(--gb-black); padding-bottom: 12px; border-bottom: 2px solid #f3f4f6; margin: 48px 0 20px; }
+        .doc-content h2:first-child { margin-top: 0; }
+        .doc-content h3 { font-size: 1.1rem; font-weight: 600; margin: 32px 0 12px; }
+
+        /* Endpoint headers */
+        .endpoint { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; margin: 20px 0 16px; display: flex; align-items: center; gap: 10px; }
+        .endpoint .badge-method { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 4px; }
+        .badge-get { background: #dcfce7; color: #15803d; }
+        .badge-post { background: #dbeafe; color: #1d4ed8; }
+        .endpoint .path { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #374151; font-weight: 500; }
+
+        /* Code blocks */
+        pre { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 16px 20px; font-size: 13px; line-height: 1.7; position: relative; }
+        pre .copy-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,.1); border: none; color: #9ca3af; font-size: 12px; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        pre .copy-btn:hover { background: rgba(255,255,255,.2); color: #fff; }
+        .str { color: #a6e3a1; }
+        .key { color: #cba6f7; }
+        .num { color: #fab387; }
+        .com { color: #6c7086; }
+        .kw { color: #89b4fa; }
+
+        /* Tables */
+        .table { font-size: 13.5px; }
+        .table thead { background: #f9fafb; }
+        .table code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: 12px; color: #0891b2; }
+        .req { color: #dc2626; font-weight: 600; font-size: 11px; }
+
+        /* Status badges */
+        .status { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+        .s-pending { background: #f4f4f5; color: #71717a; }
+        .s-processing { background: #dbeafe; color: #1d4ed8; }
+        .s-succeeded { background: #dcfce7; color: #15803d; }
+        .s-failed { background: #fee2e2; color: #dc2626; }
+        .s-cancelled { background: #f4f4f5; color: #71717a; }
+
+        /* Flow diagrams */
+        .flow-diagram { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px 24px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.9; white-space: pre; overflow-x: auto; color: #4b5563; }
+
+        /* Feature cards */
+        .feature-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; height: 100%; transition: all .2s; }
+        .feature-card:hover { border-color: var(--gb-orange); box-shadow: 0 4px 12px rgba(254,80,0,.08); }
+        .feature-card .icon { width: 40px; height: 40px; border-radius: 10px; background: var(--gb-orange-light); color: var(--gb-orange); display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 12px; }
+
+        /* Callouts */
+        .callout { border-left: 4px solid; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 16px 0; font-size: 13.5px; }
+        .callout-warn { border-color: #f59e0b; background: #fffbeb; }
+        .callout-info { border-color: #3b82f6; background: #eff6ff; }
+        .callout-tip { border-color: #22c55e; background: #f0fdf4; }
+        .callout-danger { border-color: #ef4444; background: #fef2f2; }
+
+        /* Provider logos */
+        .provider-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1px solid #e5e7eb; }
+        .provider-wave { border-color: #0ea5e9; color: #0369a1; background: #e0f2fe; }
+        .provider-om { border-color: #f97316; color: #c2410c; background: #fff7ed; }
+        .provider-stripe { border-color: #635bff; color: #4338ca; background: #eef2ff; }
+
+        /* Footer */
+        .doc-footer { background: var(--gb-black); color: #9ca3af; padding: 40px 0; font-size: 13px; }
+        .doc-footer a { color: var(--gb-orange); text-decoration: none; }
+
+        /* Scrollbar */
+        .sidebar::-webkit-scrollbar { width: 4px; }
+        .sidebar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+        @media (max-width: 991px) { .sidebar { display: none; } }
+    </style>
+</head>
+<body data-bs-spy="scroll" data-bs-target="#sidebar-nav">
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+            <img src="assets/logo-rectangle.png" alt="Gaynde Byte">
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a href="https://github.com/Cheikhsene/gaynde-gateway" class="btn btn-sm btn-outline-dark" target="_blank">
+                <i class="bi bi-github"></i> GitHub
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="assets/icon.png" alt="" style="height:42px;border-radius:8px;">
+                    <span class="badge bg-white text-dark rounded-pill px-3 py-2" style="font-size:12px;">v1.0 — Open Source</span>
+                </div>
+                <h1>Gaynde Gateway</h1>
+                <p class="lead mb-4">Gateway de paiement open source pour l'Afrique de l'Ouest.<br>Integrez <strong>Wave</strong>, <strong>Orange Money</strong> et <strong>Stripe</strong> avec une seule API REST.</p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <span class="provider-pill provider-wave"><i class="bi bi-water"></i> Wave</span>
+                    <span class="provider-pill provider-om"><i class="bi bi-phone"></i> Orange Money</span>
+                    <span class="provider-pill provider-stripe"><i class="bi bi-credit-card"></i> Stripe</span>
+                </div>
+                <div class="mt-4">
+                    <a href="https://github.com/Cheikhsene/gaynde-gateway" class="btn btn-light btn-lg me-2" target="_blank"><i class="bi bi-github"></i> Voir sur GitHub</a>
+                    <a href="#quickstart" class="btn btn-outline-light btn-lg">Demarrer <i class="bi bi-arrow-down"></i></a>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block">
+                <pre style="background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);font-size:12.5px;"><code><span class="com">// 3 lignes pour accepter un paiement</span>
+<span class="kw">$gaynde</span> = <span class="kw">new</span> GayndeClient(<span class="str">'https://pay.domain.com'</span>, <span class="str">'gd_live_xxx'</span>);
+
+<span class="kw">$tx</span> = <span class="kw">$gaynde</span>->checkout(<span class="str">'wave'</span>, <span class="num">5000</span>, [
+    <span class="str">'description'</span> => <span class="str">'Commande #42'</span>,
+    <span class="str">'customer_phone'</span> => <span class="str">'771234567'</span>,
+]);
+
+header(<span class="str">'Location: '</span> . <span class="kw">$tx</span>[<span class="str">'checkout_url'</span>]);</code></pre>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MAIN LAYOUT -->
+<div class="container-fluid">
+    <div class="row">
+
+        <!-- SIDEBAR -->
+        <nav class="col-lg-2 sidebar d-none d-lg-block" id="sidebar-nav">
+            <div class="nav-section">Demarrage</div>
+            <a class="nav-link" href="#quickstart">Installation</a>
+            <a class="nav-link" href="#auth">Authentification</a>
+            <a class="nav-link" href="#formats">Formats</a>
+            <a class="nav-link" href="#errors">Codes d'erreur</a>
+
+            <div class="nav-section">Checkout</div>
+            <a class="nav-link" href="#post-checkout"><span class="badge badge-method badge-post me-1">POST</span> /v1/checkout</a>
+            <a class="nav-link" href="#get-transaction"><span class="badge badge-method badge-get me-1">GET</span> /v1/transactions/:id</a>
+            <a class="nav-link" href="#confirm-otp"><span class="badge badge-method badge-post me-1">POST</span> .../confirm</a>
+
+            <div class="nav-section">Payouts</div>
+            <a class="nav-link" href="#post-payout"><span class="badge badge-method badge-post me-1">POST</span> /v1/payouts</a>
+            <a class="nav-link" href="#get-payout"><span class="badge badge-method badge-get me-1">GET</span> /v1/payouts/:id</a>
+
+            <div class="nav-section">Utilitaires</div>
+            <a class="nav-link" href="#get-providers"><span class="badge badge-method badge-get me-1">GET</span> /v1/providers</a>
+            <a class="nav-link" href="#get-balance"><span class="badge badge-method badge-get me-1">GET</span> /v1/balance/:provider</a>
+
+            <div class="nav-section">Webhooks</div>
+            <a class="nav-link" href="#webhooks-in">Reception (providers)</a>
+            <a class="nav-link" href="#webhooks-out">Envoi (marchands)</a>
+            <a class="nav-link" href="#webhook-verify">Verification signature</a>
+
+            <div class="nav-section">Reference</div>
+            <a class="nav-link" href="#obj-transaction">Objet Transaction</a>
+            <a class="nav-link" href="#obj-payout">Objet Payout</a>
+            <a class="nav-link" href="#flows">Flux par provider</a>
+            <a class="nav-link" href="#integrations">Integrations</a>
+        </nav>
+
+        <!-- CONTENT -->
+        <main class="col-lg-10 offset-lg-2 doc-content px-4 px-lg-5">
+
+<!-- QUICKSTART -->
+<section id="quickstart">
+    <h2><i class="bi bi-rocket-takeoff me-2" style="color:var(--gb-orange)"></i>Installation rapide</h2>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="feature-card">
+            <div class="icon"><i class="bi bi-download"></i></div>
+            <h6 class="fw-bold">1. Cloner le repo</h6>
+            <p class="text-muted mb-0" style="font-size:13px;">Telechargez le code source depuis GitHub.</p>
+        </div></div>
+        <div class="col-md-4"><div class="feature-card">
+            <div class="icon"><i class="bi bi-gear"></i></div>
+            <h6 class="fw-bold">2. Configurer</h6>
+            <p class="text-muted mb-0" style="font-size:13px;">Ajoutez vos cles API Wave, OM et Stripe dans <code>.env</code>.</p>
+        </div></div>
+        <div class="col-md-4"><div class="feature-card">
+            <div class="icon"><i class="bi bi-play-circle"></i></div>
+            <h6 class="fw-bold">3. Lancer</h6>
+            <p class="text-muted mb-0" style="font-size:13px;">Un seul fichier PHP, zero dependency externe.</p>
+        </div></div>
+    </div>
+
+    <pre><code><span class="com"># Cloner</span>
+git clone https://github.com/Cheikhsene/gaynde-gateway.git
+<span class="kw">cd</span> gaynde-gateway
+
+<span class="com"># Configurer</span>
+cp .env.example .env
+<span class="com"># Editez .env avec vos cles API</span>
+
+<span class="com"># Installer</span>
+composer dump-autoload
+
+<span class="com"># Initialiser la base + creer un marchand</span>
+php bin/setup
+
+<span class="com"># Lancer le serveur</span>
+php -S localhost:8888 public/index.php</code></pre>
+
+    <div class="callout callout-tip">
+        <strong><i class="bi bi-key me-1"></i> Cles generees automatiquement</strong><br>
+        La commande <code>php bin/setup</code> cree la base de donnees et genere vos cles marchand (<code>gd_live_...</code>, <code>gd_secret_...</code>, <code>gd_whsec_...</code>). Sauvegardez-les, elles ne seront pas affichees a nouveau.
+    </div>
+</section>
+
+<!-- AUTH -->
+<section id="auth">
+    <h2><i class="bi bi-shield-lock me-2" style="color:var(--gb-orange)"></i>Authentification</h2>
+    <p>Tous les endpoints sous <code>/v1/*</code> necessitent un header <code>Authorization</code> avec votre API Key :</p>
+    <pre><code>Authorization: Bearer gd_live_xxxxxxxxxxxxxxxxxxxx</code></pre>
+
+    <table class="table table-bordered mt-3">
+        <thead><tr><th>Cle</th><th>Format</th><th>Usage</th></tr></thead>
+        <tbody>
+            <tr><td><code>API Key</code></td><td><code>gd_live_...</code></td><td>Header <code>Authorization</code> pour tous les appels API</td></tr>
+            <tr><td><code>Secret Key</code></td><td><code>gd_secret_...</code></td><td>Identification serveur — ne jamais exposer cote client</td></tr>
+            <tr><td><code>Webhook Secret</code></td><td><code>gd_whsec_...</code></td><td>Verification HMAC des webhooks recus de Gaynde</td></tr>
+        </tbody>
+    </table>
+
+    <div class="callout callout-danger">
+        <strong><i class="bi bi-exclamation-triangle me-1"></i> Ne jamais exposer vos cles</strong><br>
+        Les cles API et webhook secrets doivent rester cote serveur. Ne les incluez jamais dans du code frontend, des applications mobiles, ou des depots Git publics.
+    </div>
+</section>
+
+<!-- FORMATS -->
+<section id="formats">
+    <h2><i class="bi bi-braces me-2" style="color:var(--gb-orange)"></i>Formats et conventions</h2>
+    <table class="table table-bordered">
+        <tbody>
+            <tr><td class="fw-semibold">Content-Type</td><td><code>application/json</code> pour toutes les requetes et reponses</td></tr>
+            <tr><td class="fw-semibold">Montants</td><td>Entiers en unite de base — <strong>1 = 1 FCFA</strong> (pas de decimales)</td></tr>
+            <tr><td class="fw-semibold">Devise</td><td>Code ISO 4217 — <code>XOF</code> (Franc CFA BCEAO) par defaut</td></tr>
+            <tr><td class="fw-semibold">Identifiants</td><td><code>tx_</code> transactions &middot; <code>po_</code> payouts &middot; <code>mch_</code> marchands</td></tr>
+            <tr><td class="fw-semibold">Dates</td><td><code>2024-03-15 14:30:00</code> (UTC)</td></tr>
+            <tr><td class="fw-semibold">Statuts</td><td>
+                <span class="status s-pending">pending</span>
+                <span class="status s-processing">processing</span>
+                <span class="status s-succeeded">succeeded</span>
+                <span class="status s-failed">failed</span>
+                <span class="status s-cancelled">cancelled</span>
+            </td></tr>
+        </tbody>
+    </table>
+
+    <h3>Enveloppe de reponse</h3>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <p class="fw-semibold text-success mb-1"><i class="bi bi-check-circle"></i> Succes</p>
+            <pre><code>{
+    <span class="key">"error"</span>: <span class="num">false</span>,
+    <span class="key">"transaction"</span>: { ... }
+}</code></pre>
+        </div>
+        <div class="col-md-6">
+            <p class="fw-semibold text-danger mb-1"><i class="bi bi-x-circle"></i> Erreur</p>
+            <pre><code>{
+    <span class="key">"error"</span>: <span class="num">true</span>,
+    <span class="key">"message"</span>: <span class="str">"Description de l'erreur"</span>
+}</code></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ERRORS -->
+<section id="errors">
+    <h2><i class="bi bi-exclamation-diamond me-2" style="color:var(--gb-orange)"></i>Codes d'erreur</h2>
+    <table class="table table-bordered">
+        <thead><tr><th style="width:80px">Code</th><th style="width:140px">Statut</th><th>Cause typique</th></tr></thead>
+        <tbody>
+            <tr><td><span class="badge bg-success">200</span></td><td>OK</td><td>Requete traitee avec succes</td></tr>
+            <tr><td><span class="badge bg-success">201</span></td><td>Created</td><td>Transaction ou payout cree</td></tr>
+            <tr><td><span class="badge bg-warning text-dark">400</span></td><td>Bad Request</td><td>Champ manquant, JSON invalide, provider non configure</td></tr>
+            <tr><td><span class="badge bg-warning text-dark">401</span></td><td>Unauthorized</td><td>API Key manquante ou invalide</td></tr>
+            <tr><td><span class="badge bg-warning text-dark">403</span></td><td>Forbidden</td><td>Signature webhook invalide</td></tr>
+            <tr><td><span class="badge bg-warning text-dark">404</span></td><td>Not Found</td><td>Transaction ou payout introuvable</td></tr>
+            <tr><td><span class="badge bg-danger">502</span></td><td>Bad Gateway</td><td>Le provider (Wave, OM, Stripe) a retourne une erreur</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- POST /v1/checkout -->
+<section id="post-checkout">
+    <h2><i class="bi bi-cart-check me-2" style="color:var(--gb-orange)"></i>Creer un paiement</h2>
+    <div class="endpoint">
+        <span class="badge-method badge-post">POST</span>
+        <span class="path">/v1/checkout</span>
+    </div>
+    <p>Cree une session de paiement et retourne une URL de redirection pour le client.</p>
+
+    <h3>Requete</h3>
+    <pre><code><span class="kw">POST</span> /v1/checkout
+<span class="com">Authorization: Bearer gd_live_xxx</span>
+<span class="com">Content-Type: application/json</span>
+
+{
+    <span class="key">"provider"</span>: <span class="str">"wave"</span>,
+    <span class="key">"amount"</span>: <span class="num">5000</span>,
+    <span class="key">"currency"</span>: <span class="str">"XOF"</span>,
+    <span class="key">"description"</span>: <span class="str">"Commande #1234"</span>,
+    <span class="key">"customer_phone"</span>: <span class="str">"221771234567"</span>,
+    <span class="key">"customer_email"</span>: <span class="str">"client@example.com"</span>,
+    <span class="key">"success_url"</span>: <span class="str">"https://monsite.com/merci"</span>,
+    <span class="key">"cancel_url"</span>: <span class="str">"https://monsite.com/panier"</span>,
+    <span class="key">"metadata"</span>: { <span class="key">"order_id"</span>: <span class="str">"1234"</span> }
+}</code></pre>
+
+    <h3>Parametres</h3>
+    <table class="table table-bordered">
+        <thead><tr><th>Champ</th><th>Type</th><th>Requis</th><th>Description</th></tr></thead>
+        <tbody>
+            <tr><td><code>provider</code></td><td>string</td><td><span class="req">OUI</span></td><td><code>wave</code>, <code>orange_money</code> ou <code>stripe</code></td></tr>
+            <tr><td><code>amount</code></td><td>integer</td><td><span class="req">OUI</span></td><td>Montant en FCFA (minimum 1)</td></tr>
+            <tr><td><code>currency</code></td><td>string</td><td>non</td><td>Code devise ISO 4217. Defaut : <code>XOF</code></td></tr>
+            <tr><td><code>description</code></td><td>string</td><td>non</td><td>Description affichee au client pendant le paiement</td></tr>
+            <tr><td><code>customer_phone</code></td><td>string</td><td>non*</td><td>Telephone du client. <strong>*Requis pour <code>orange_money</code></strong></td></tr>
+            <tr><td><code>customer_email</code></td><td>string</td><td>non</td><td>Email du client</td></tr>
+            <tr><td><code>success_url</code></td><td>string</td><td>non</td><td>URL de redirection apres paiement reussi</td></tr>
+            <tr><td><code>cancel_url</code></td><td>string</td><td>non</td><td>URL de redirection si annulation</td></tr>
+            <tr><td><code>failure_url</code></td><td>string</td><td>non</td><td>URL de redirection en cas d'echec</td></tr>
+            <tr><td><code>metadata</code></td><td>object</td><td>non</td><td>Donnees libres (JSON). Retournees dans les webhooks.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>Reponse <span class="badge bg-success">201</span></h3>
+    <pre><code>{
+    <span class="key">"error"</span>: <span class="num">false</span>,
+    <span class="key">"transaction"</span>: {
+        <span class="key">"id"</span>: <span class="str">"tx_a1b2c3d4e5f6a1b2c3d4e5f6"</span>,
+        <span class="key">"status"</span>: <span class="str">"processing"</span>,
+        <span class="key">"checkout_url"</span>: <span class="str">"https://pay.wave.com/c/cop_xxx"</span>,
+        <span class="key">"provider"</span>: <span class="str">"wave"</span>,
+        <span class="key">"amount"</span>: <span class="num">5000</span>,
+        <span class="key">"currency"</span>: <span class="str">"XOF"</span>
+    }
+}</code></pre>
+
+    <div class="callout callout-tip">
+        <strong><i class="bi bi-arrow-return-right me-1"></i> Redirigez vers <code>checkout_url</code></strong><br>
+        Apres creation, redirigez votre client vers <code>checkout_url</code> pour qu'il complete le paiement. Pour <strong>Orange Money</strong>, ce champ est vide — utilisez le flux OTP ci-dessous.
+    </div>
+</section>
+
+<!-- GET /v1/transactions/:id -->
+<section id="get-transaction">
+    <div class="endpoint">
+        <span class="badge-method badge-get">GET</span>
+        <span class="path">/v1/transactions/:id</span>
+    </div>
+    <p>Recupere les details et le statut d'une transaction. Un marchand ne peut voir que ses propres transactions.</p>
+
+    <h3>Reponse <span class="badge bg-success">200</span></h3>
+    <pre><code>{
+    <span class="key">"error"</span>: <span class="num">false</span>,
+    <span class="key">"transaction"</span>: {
+        <span class="key">"id"</span>: <span class="str">"tx_a1b2c3d4e5f6a1b2c3d4e5f6"</span>,
+        <span class="key">"status"</span>: <span class="str">"succeeded"</span>,
+        <span class="key">"amount"</span>: <span class="num">5000</span>,
+        <span class="key">"provider"</span>: <span class="str">"wave"</span>,
+        <span class="key">"metadata"</span>: { <span class="key">"order_id"</span>: <span class="str">"1234"</span> }
+    }
+}</code></pre>
+
+    <h3>Cycle de vie d'un statut</h3>
+    <table class="table table-bordered">
+        <tbody>
+            <tr><td><span class="status s-pending">pending</span></td><td>Transaction creee, pas encore envoyee au provider</td></tr>
+            <tr><td><span class="status s-processing">processing</span></td><td>Envoyee au provider, en attente du paiement client</td></tr>
+            <tr><td><span class="status s-succeeded">succeeded</span></td><td>Paiement confirme par le provider</td></tr>
+            <tr><td><span class="status s-failed">failed</span></td><td>Paiement echoue (fonds insuffisants, erreur technique...)</td></tr>
+            <tr><td><span class="status s-cancelled">cancelled</span></td><td>Annule par le client ou session expiree</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- CONFIRM OTP -->
+<section id="confirm-otp">
+    <div class="endpoint">
+        <span class="badge-method badge-post">POST</span>
+        <span class="path">/v1/transactions/:id/confirm</span>
+    </div>
+    <p><strong>Orange Money uniquement.</strong> Confirme le paiement avec le code OTP recu par SMS par le client.</p>
+
+    <pre><code><span class="kw">POST</span> /v1/transactions/tx_xxx/confirm
+
+{ <span class="key">"otp"</span>: <span class="str">"123456"</span> }</code></pre>
+
+    <div class="callout callout-info">
+        <strong><i class="bi bi-phone me-1"></i> Flux Orange Money en 3 etapes</strong><br>
+        1. <code>POST /v1/checkout</code> avec <code>provider: "orange_money"</code> → status <span class="status s-processing">processing</span> + SMS OTP envoye<br>
+        2. Le client vous communique son OTP<br>
+        3. <code>POST /v1/transactions/:id/confirm</code> avec l'OTP → status <span class="status s-succeeded">succeeded</span> ou <span class="status s-failed">failed</span>
+    </div>
+</section>
+
+<!-- POST /v1/payouts -->
+<section id="post-payout">
+    <h2><i class="bi bi-send me-2" style="color:var(--gb-orange)"></i>Payouts</h2>
+    <div class="endpoint">
+        <span class="badge-method badge-post">POST</span>
+        <span class="path">/v1/payouts</span>
+    </div>
+    <p>Envoie de l'argent vers un numero mobile via Wave ou Orange Money.</p>
+
+    <pre><code>{
+    <span class="key">"provider"</span>: <span class="str">"wave"</span>,
+    <span class="key">"amount"</span>: <span class="num">10000</span>,
+    <span class="key">"recipient_phone"</span>: <span class="str">"221771234567"</span>
+}</code></pre>
+
+    <table class="table table-bordered mt-3">
+        <thead><tr><th>Champ</th><th>Type</th><th>Requis</th><th>Description</th></tr></thead>
+        <tbody>
+            <tr><td><code>provider</code></td><td>string</td><td><span class="req">OUI</span></td><td><code>wave</code> ou <code>orange_money</code></td></tr>
+            <tr><td><code>amount</code></td><td>integer</td><td><span class="req">OUI</span></td><td>Montant en FCFA</td></tr>
+            <tr><td><code>recipient_phone</code></td><td>string</td><td><span class="req">OUI</span></td><td>Numero du destinataire</td></tr>
+        </tbody>
+    </table>
+
+    <div class="callout callout-warn">
+        <strong><i class="bi bi-info-circle me-1"></i> Stripe non supporte pour les payouts</strong><br>
+        Les transferts par telephone ne sont pas disponibles via Stripe. Utilisez Wave ou Orange Money.
+    </div>
+</section>
+
+<!-- GET /v1/payouts/:id -->
+<section id="get-payout">
+    <div class="endpoint">
+        <span class="badge-method badge-get">GET</span>
+        <span class="path">/v1/payouts/:id</span>
+    </div>
+    <p>Recupere les details d'un payout. Meme format de reponse que la creation.</p>
+</section>
+
+<!-- GET /v1/providers -->
+<section id="get-providers">
+    <h2><i class="bi bi-plug me-2" style="color:var(--gb-orange)"></i>Utilitaires</h2>
+    <div class="endpoint">
+        <span class="badge-method badge-get">GET</span>
+        <span class="path">/v1/providers</span>
+    </div>
+    <p>Liste les providers actifs (ceux dont les cles sont configurees). Utilisez cet endpoint pour afficher dynamiquement les options de paiement dans votre UI.</p>
+    <pre><code>{ <span class="key">"error"</span>: <span class="num">false</span>, <span class="key">"providers"</span>: [<span class="str">"wave"</span>, <span class="str">"orange_money"</span>, <span class="str">"stripe"</span>] }</code></pre>
+</section>
+
+<!-- GET /v1/balance/:provider -->
+<section id="get-balance">
+    <div class="endpoint">
+        <span class="badge-method badge-get">GET</span>
+        <span class="path">/v1/balance/:provider</span>
+    </div>
+    <p>Consulte le solde de votre compte marchand chez un provider (<code>wave</code>, <code>orange_money</code>, <code>stripe</code>).</p>
+    <pre><code>{ <span class="key">"error"</span>: <span class="num">false</span>, <span class="key">"balance"</span>: { <span class="key">"amount"</span>: <span class="num">1250000</span>, <span class="key">"currency"</span>: <span class="str">"XOF"</span> } }</code></pre>
+</section>
+
+<!-- WEBHOOKS IN -->
+<section id="webhooks-in">
+    <h2><i class="bi bi-arrow-left-right me-2" style="color:var(--gb-orange)"></i>Webhooks — Reception</h2>
+    <p>Les providers envoient les confirmations de paiement aux URLs ci-dessous. Configurez-les dans le dashboard de chaque provider.</p>
+    <table class="table table-bordered">
+        <thead><tr><th>Provider</th><th>URL a configurer</th><th>Signature</th></tr></thead>
+        <tbody>
+            <tr><td><span class="provider-pill provider-wave" style="font-size:12px">Wave</span></td><td><code>https://pay.domain.com/webhooks/wave</code></td><td>HMAC-SHA256 via <code>Wave-Signature</code></td></tr>
+            <tr><td><span class="provider-pill provider-stripe" style="font-size:12px">Stripe</span></td><td><code>https://pay.domain.com/webhooks/stripe</code></td><td><code>Stripe-Signature</code> (t=...,v1=...)</td></tr>
+            <tr><td><span class="provider-pill provider-om" style="font-size:12px">Orange Money</span></td><td><code>https://pay.domain.com/webhooks/orange_money</code></td><td>Verification interne</td></tr>
+        </tbody>
+    </table>
+    <p>Ces endpoints ne necessitent pas de Bearer token. L'authentification se fait via la signature du provider.</p>
+</section>
+
+<!-- WEBHOOKS OUT -->
+<section id="webhooks-out">
+    <h2><i class="bi bi-bell me-2" style="color:var(--gb-orange)"></i>Webhooks — Envoi aux marchands</h2>
+    <p>Quand le statut d'une transaction change, Gaynde envoie un <code>POST</code> a votre <code>webhook_url</code> avec la signature HMAC.</p>
+
+    <pre><code><span class="kw">POST</span> https://votre-site.com/webhooks/gaynde
+<span class="com">Gaynde-Signature: t=1710510612,v1=5a4f3e2d...</span>
+<span class="com">Gaynde-Event: payment.succeeded</span>
+
+{
+    <span class="key">"event"</span>: <span class="str">"payment.succeeded"</span>,
+    <span class="key">"transaction"</span>: {
+        <span class="key">"id"</span>: <span class="str">"tx_a1b2c3..."</span>,
+        <span class="key">"status"</span>: <span class="str">"succeeded"</span>,
+        <span class="key">"amount"</span>: <span class="num">5000</span>,
+        <span class="key">"metadata"</span>: { <span class="key">"order_id"</span>: <span class="str">"1234"</span> }
+    },
+    <span class="key">"timestamp"</span>: <span class="num">1710510612</span>
+}</code></pre>
+
+    <h3>Events</h3>
+    <table class="table table-bordered">
+        <thead><tr><th>Event</th><th>Declencheur</th></tr></thead>
+        <tbody>
+            <tr><td><code>payment.succeeded</code></td><td>Paiement confirme par le provider</td></tr>
+            <tr><td><code>payment.failed</code></td><td>Paiement echoue</td></tr>
+            <tr><td><code>payment.cancelled</code></td><td>Paiement annule ou session expiree</td></tr>
+            <tr><td><code>payout.succeeded</code></td><td>Payout envoye avec succes</td></tr>
+            <tr><td><code>payout.failed</code></td><td>Payout echoue</td></tr>
+        </tbody>
+    </table>
+    <p><strong>Retries :</strong> 3 tentatives avec backoff (immediate → +0.5s → +1s). Votre endpoint doit retourner HTTP <span class="badge bg-success">2xx</span>.</p>
+</section>
+
+<!-- WEBHOOK VERIFY -->
+<section id="webhook-verify">
+    <h3>Verification de signature</h3>
+    <p>Le header <code>Gaynde-Signature</code> contient <code>t=timestamp,v1=hmac</code>. Verifiez toujours avant de traiter.</p>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <p class="fw-semibold mb-1">PHP</p>
+            <pre><code><span class="kw">$event</span> = GayndeClient::verifyWebhook(
+    file_get_contents(<span class="str">'php://input'</span>),
+    <span class="kw">$_SERVER</span>[<span class="str">'HTTP_GAYNDE_SIGNATURE'</span>],
+    <span class="str">'gd_whsec_xxx'</span>
+);</code></pre>
+        </div>
+        <div class="col-md-6">
+            <p class="fw-semibold mb-1">Node.js</p>
+            <pre><code><span class="kw">const</span> event = GayndeClient.verifyWebhook(
+    req.body.toString(),
+    req.headers[<span class="str">'gaynde-signature'</span>],
+    process.env.<span class="key">GAYNDE_WEBHOOK_SECRET</span>
+);</code></pre>
+        </div>
+    </div>
+
+    <div class="callout callout-danger">
+        <strong><i class="bi bi-shield-exclamation me-1"></i> Bonnes pratiques</strong><br>
+        &bull; Verifiez <strong>toujours</strong> la signature avant de traiter<br>
+        &bull; Retournez <code>200</code> rapidement — traitez en arriere-plan<br>
+        &bull; Gerez l'idempotence — le meme webhook peut arriver plusieurs fois<br>
+        &bull; Ne vous fiez pas au <code>success_url</code> — seul le webhook fait foi
+    </div>
+</section>
+
+<!-- OBJ TRANSACTION -->
+<section id="obj-transaction">
+    <h2><i class="bi bi-database me-2" style="color:var(--gb-orange)"></i>Objets de reference</h2>
+    <h3>Transaction</h3>
+    <table class="table table-bordered table-sm">
+        <thead><tr><th>Champ</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+            <tr><td><code>id</code></td><td>string</td><td>Identifiant unique (<code>tx_...</code>)</td></tr>
+            <tr><td><code>merchant_id</code></td><td>string</td><td>ID du marchand proprietaire</td></tr>
+            <tr><td><code>provider</code></td><td>string</td><td><code>wave</code>, <code>orange_money</code> ou <code>stripe</code></td></tr>
+            <tr><td><code>external_id</code></td><td>string|null</td><td>ID de la transaction chez le provider</td></tr>
+            <tr><td><code>amount</code></td><td>integer</td><td>Montant en unite de base de la devise</td></tr>
+            <tr><td><code>currency</code></td><td>string</td><td>Code ISO 4217 (<code>XOF</code>)</td></tr>
+            <tr><td><code>description</code></td><td>string|null</td><td>Description du paiement</td></tr>
+            <tr><td><code>customer_phone</code></td><td>string|null</td><td>Telephone du client</td></tr>
+            <tr><td><code>customer_email</code></td><td>string|null</td><td>Email du client</td></tr>
+            <tr><td><code>metadata</code></td><td>object|null</td><td>Donnees custom du marchand (retournees dans les webhooks)</td></tr>
+            <tr><td><code>status</code></td><td>string</td><td><span class="status s-pending">pending</span> <span class="status s-processing">processing</span> <span class="status s-succeeded">succeeded</span> <span class="status s-failed">failed</span> <span class="status s-cancelled">cancelled</span></td></tr>
+            <tr><td><code>checkout_url</code></td><td>string|null</td><td>URL de redirection pour le paiement</td></tr>
+            <tr><td><code>callback_data</code></td><td>string|null</td><td>Reponse brute du provider (JSON stringifie)</td></tr>
+            <tr><td><code>error_message</code></td><td>string|null</td><td>Message d'erreur si echec</td></tr>
+            <tr><td><code>created_at</code></td><td>string</td><td>Date de creation</td></tr>
+            <tr><td><code>updated_at</code></td><td>string</td><td>Derniere mise a jour</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- OBJ PAYOUT -->
+<section id="obj-payout">
+    <h3>Payout</h3>
+    <table class="table table-bordered table-sm">
+        <thead><tr><th>Champ</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+            <tr><td><code>id</code></td><td>string</td><td>Identifiant unique (<code>po_...</code>)</td></tr>
+            <tr><td><code>merchant_id</code></td><td>string</td><td>ID du marchand</td></tr>
+            <tr><td><code>provider</code></td><td>string</td><td><code>wave</code> ou <code>orange_money</code></td></tr>
+            <tr><td><code>external_id</code></td><td>string|null</td><td>ID chez le provider</td></tr>
+            <tr><td><code>recipient_phone</code></td><td>string</td><td>Numero du destinataire</td></tr>
+            <tr><td><code>amount</code></td><td>integer</td><td>Montant envoye</td></tr>
+            <tr><td><code>currency</code></td><td>string</td><td>Code devise</td></tr>
+            <tr><td><code>status</code></td><td>string</td><td><span class="status s-pending">pending</span> <span class="status s-processing">processing</span> <span class="status s-succeeded">succeeded</span> <span class="status s-failed">failed</span></td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- FLOWS -->
+<section id="flows">
+    <h2><i class="bi bi-diagram-3 me-2" style="color:var(--gb-orange)"></i>Flux par provider</h2>
+
+    <h3><span class="provider-pill provider-wave" style="font-size:12px">Wave</span> — Redirect</h3>
+    <div class="flow-diagram">Votre serveur                 Gaynde                      Wave
+     |                             |                          |
+     |-- POST /v1/checkout ------->|-- checkout/sessions ---->|
+     |<-- 201 {checkout_url} ------|<--- wave_launch_url -----|
+     |                             |                          |
+     |   [redirect client] ------>|--------redirect--------->|
+     |                             |   [client paie]          |
+     |                             |<-- /webhooks/wave -------|
+     |<-- POST webhook_url --------|                          |
+     |-- 200 OK ------------------>|                          |</div>
+
+    <h3><span class="provider-pill provider-om" style="font-size:12px">Orange Money</span> — OTP</h3>
+    <div class="flow-diagram">Votre serveur                 Gaynde                   Orange Money
+     |                             |                          |
+     |-- POST /v1/checkout ------->|-- payments ------------->|
+     |<-- 201 {processing} --------|<--- pay_token -----------|
+     |                             |    [SMS OTP au client]   |
+     |   [client donne OTP]        |                          |
+     |-- POST .../confirm -------->|-- payments/{token} ----->|
+     |   {otp: "123456"}           |   {otp: "123456"}        |
+     |<-- 200 {succeeded} ---------|<--- SUCCESSFULL ---------|
+     |<-- POST webhook_url --------|                          |</div>
+
+    <h3><span class="provider-pill provider-stripe" style="font-size:12px">Stripe</span> — Redirect</h3>
+    <div class="flow-diagram">Votre serveur                 Gaynde                      Stripe
+     |                             |                          |
+     |-- POST /v1/checkout ------->|-- checkout/sessions ---->|
+     |<-- 201 {checkout_url} ------|<--- session URL ---------|
+     |   [redirect client] ------>|--------redirect--------->|
+     |                             |  [client paie par carte] |
+     |                             |<-- /webhooks/stripe -----|
+     |<-- POST webhook_url --------|                          |</div>
+</section>
+
+<!-- INTEGRATIONS -->
+<section id="integrations">
+    <h2><i class="bi bi-puzzle me-2" style="color:var(--gb-orange)"></i>Integrations</h2>
+    <p>Gaynde Gateway s'integre sur n'importe quelle plateforme. Le SDK PHP est un fichier unique sans dependance. Un SDK Node.js inline est aussi disponible.</p>
+
+    <div class="row g-3">
+        <div class="col-md-4"><div class="feature-card text-center">
+            <i class="bi bi-filetype-php" style="font-size:28px;color:var(--gb-orange)"></i>
+            <h6 class="fw-bold mt-2">PHP natif</h6>
+            <p class="text-muted mb-0" style="font-size:12px">Copiez <code>GayndeClient.php</code><br>1 fichier, zero dependency</p>
+        </div></div>
+        <div class="col-md-4"><div class="feature-card text-center">
+            <i class="bi bi-hexagon" style="font-size:28px;color:#ff2d20"></i>
+            <h6 class="fw-bold mt-2">Laravel</h6>
+            <p class="text-muted mb-0" style="font-size:12px">Service Provider + Controller<br>Config via <code>.env</code></p>
+        </div></div>
+        <div class="col-md-4"><div class="feature-card text-center">
+            <i class="bi bi-symmetry-vertical" style="font-size:28px;color:#000"></i>
+            <h6 class="fw-bold mt-2">Symfony</h6>
+            <p class="text-muted mb-0" style="font-size:12px">Service autowired<br>Config via <code>services.yaml</code></p>
+        </div></div>
+        <div class="col-md-4"><div class="feature-card text-center">
+            <i class="bi bi-node-plus" style="font-size:28px;color:#68a063"></i>
+            <h6 class="fw-bold mt-2">Node.js / Express</h6>
+            <p class="text-muted mb-0" style="font-size:12px">SDK inline JavaScript<br>fetch + crypto natifs</p>
+        </div></div>
+        <div class="col-md-4"><div class="feature-card text-center">
+            <i class="bi bi-wordpress" style="font-size:28px;color:#21759b"></i>
+            <h6 class="fw-bold mt-2">WooCommerce</h6>
+            <p class="text-muted mb-0" style="font-size:12px">Plugin gateway complet<br>Drop-in, 3 fichiers</p>
+        </div></div>
+        <div class="col-md-4"><div class="feature-card text-center">
+            <i class="bi bi-cart3" style="font-size:28px;color:#df0067"></i>
+            <h6 class="fw-bold mt-2">PrestaShop</h6>
+            <p class="text-muted mb-0" style="font-size:12px">Module PaymentModule<br>Drop-in natif</p>
+        </div></div>
+    </div>
+
+    <div class="callout callout-info mt-4">
+        <strong><i class="bi bi-book me-1"></i> Guides complets</strong><br>
+        Les guides d'integration detailles pour chaque plateforme (Laravel, Symfony, Node.js, WordPress, Drupal, PrestaShop, Shopify) sont dans le fichier <a href="https://github.com/Cheikhsene/gaynde-gateway/blob/main/README.md" target="_blank"><code>README.md</code></a> du repo GitHub.
+    </div>
+</section>
+
+        </main>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="doc-footer">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <img src="assets/logo-rectangle.png" alt="Gaynde Byte" style="height:32px;filter:brightness(0) invert(1);margin-bottom:8px;"><br>
+                <span>Gaynde Gateway v1.0 — Open source, MIT License</span>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                <a href="https://github.com/Cheikhsene/gaynde-gateway" class="me-3"><i class="bi bi-github"></i> GitHub</a>
+                <a href="https://github.com/Cheikhsene/gaynde-gateway/blob/main/docs/API.md"><i class="bi bi-file-text"></i> API Reference</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Scrollspy active state
+document.addEventListener('DOMContentLoaded', () => {
+    const links = document.querySelectorAll('.sidebar .nav-link');
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                links.forEach(l => l.classList.remove('active'));
+                const active = document.querySelector(`.sidebar a[href="#${entry.target.id}"]`);
+                if (active) active.classList.add('active');
+            }
+        });
+    }, { rootMargin: '-100px 0px -60% 0px' });
+    document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.env
+.env.local
+db/*.sqlite
+vendor/
+composer.lock
+.phpunit.result.cache
